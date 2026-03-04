@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Intern Dashboard</title>
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+
+<h2>Company Panel</h2>
+
+<a id="menuTasks" onclick="showSection('tasksSection','menuTasks')" class="active">
+My Tasks
+</a>
+
+<a id="menuAttendance" onclick="showSection('attendanceSection','menuAttendance')">
+Attendance
+</a>
+
+<a id="menuLeave" onclick="showSection('leaveSection','menuLeave')">
+Leave
+</a>
+
+<a id="menuProject" onclick="showSection('projectSection','menuProject')">
+Project Submit
+</a>
+
+</div>
+
+
+<div class="main">
+<div class="main-wrapper">
+
+
+<!-- HEADER -->
+<div class="header">
+
+<h1>Intern Dashboard</h1>
+
+<div class="header-actions">
+
+<button onclick="refreshDashboard()">Refresh</button>
+
+<button onclick="toggleDarkMode()">🌙</button>
+
+<button class="logout" onclick="logout()">Logout</button>
+
+</div>
+
+</div>
+
+
+<!-- =====================
+     DASHBOARD STATS
+===================== -->
+
+<div id="dashboardStats">
+
+<div class="cards">
+
+<div class="card">
+<h3>Total Tasks</h3>
+<div class="metric" id="totalTasks">0</div>
+</div>
+
+<div class="card">
+<h3>Completed Tasks</h3>
+<div class="metric" id="completedTasks">0</div>
+</div>
+
+</div>
+
+</div>
+
+
+<!-- =====================
+     TASKS SECTION
+===================== -->
+
+<div id="tasksSection" class="dashboard-section">
+
+<div class="rectangle-card">
+
+<h3>My Tasks</h3>
+
+<div class="table-container">
+
+<table>
+
+<thead>
+<tr>
+<th>Task</th>
+<th>Status</th>
+</tr>
+</thead>
+
+<tbody id="tasks"></tbody>
+
+</table>
+
+</div>
+
+<button style="margin-top:15px;" onclick="loadTasks()">Refresh</button>
+
+</div>
+
+</div>
+
+
+
+<!-- =====================
+     ATTENDANCE SECTION
+===================== -->
+
+<div id="attendanceSection" class="dashboard-section" style="display:none">
+
+<div class="rectangle-card">
+
+<h3>Attendance</h3>
+
+<button onclick="checkIn()">Check In</button>
+
+<button onclick="checkOut()">Check Out</button>
+
+</div>
+
+</div>
+
+
+
+<!-- =====================
+     LEAVE SECTION
+===================== -->
+
+<div id="leaveSection" class="dashboard-section" style="display:none">
+
+<div class="rectangle-card">
+
+<h3>Apply Leave</h3>
+
+<input type="date" id="from">
+
+<input type="date" id="to">
+
+<button onclick="applyLeave()">Apply Leave</button>
+
+</div>
+
+<br>
+
+<div class="rectangle-card">
+
+<h3>Leave History</h3>
+
+<div class="table-container">
+
+<table>
+
+<thead>
+<tr>
+<th>From</th>
+<th>To</th>
+<th>Status</th>
+</tr>
+</thead>
+
+<tbody id="leaveHistory"></tbody>
+
+</table>
+
+</div>
+
+<button onclick="loadLeaves()">Refresh</button>
+
+</div>
+
+</div>
+
+
+
+<!-- =====================
+     PROJECT SUBMISSION
+===================== -->
+
+<div id="projectSection" class="dashboard-section" style="display:none">
+
+<div class="rectangle-card">
+
+<h3>Submit Project</h3>
+
+<label>GitHub Repository Link</label>
+
+<input type="text" id="githubLink" placeholder="https://github.com/username/project">
+
+<label>Upload ZIP File</label>
+
+<input type="file" id="projectZip" accept=".zip">
+
+<label>Description / Comments</label>
+
+<textarea id="projectDescription" rows="4" placeholder="Write project description or notes"></textarea>
+
+<button onclick="submitProject()">Submit Project</button>
+
+</div>
+
+</div>
+
+
+</div>
+</div>
+
+
+
+<script src="../assets/js/api.js"></script>
+
+
+<script>
+
+
+/* =====================
+   SECTION SWITCH
+===================== */
+
+function showSection(sectionId,menuId){
+
+document.querySelectorAll(".dashboard-section")
+.forEach(sec=>sec.style.display="none");
+
+document.getElementById(sectionId).style.display="block";
+
+
+if(sectionId==="tasksSection"){
+document.getElementById("dashboardStats").style.display="block";
+}else{
+document.getElementById("dashboardStats").style.display="none";
+}
+
+
+document.querySelectorAll(".sidebar a")
+.forEach(a=>a.classList.remove("active"));
+
+document.getElementById(menuId).classList.add("active");
+
+}
+
+
+
+/* =====================
+   DARK MODE
+===================== */
+
+function toggleDarkMode(){
+
+document.body.classList.toggle("dark");
+
+}
+
+
+
+/* =====================
+   LOAD TASKS
+===================== */
+
+async function loadTasks(){
+
+const data = await apiRequest("/intern/tasks");
+
+let completed=0;
+
+document.getElementById("tasks").innerHTML =
+data.map(t=>{
+
+if(t.status==="completed") completed++;
+
+return `
+<tr>
+<td>${t.title}</td>
+<td><span class="badge ${t.status}">${t.status}</span></td>
+</tr>
+`;
+
+}).join("");
+
+animateCounter("totalTasks",data.length);
+animateCounter("completedTasks",completed);
+
+}
+
+
+
+/* =====================
+   ATTENDANCE
+===================== */
+
+async function checkIn(){
+
+await apiRequest("/intern/attendance/checkin","POST");
+
+alert("Checked In Successfully");
+
+}
+
+async function checkOut(){
+
+await apiRequest("/intern/attendance/checkout","POST");
+
+alert("Checked Out Successfully");
+
+}
+
+
+
+/* =====================
+   APPLY LEAVE
+===================== */
+
+async function applyLeave(){
+
+const from=document.getElementById("from").value;
+const to=document.getElementById("to").value;
+
+await apiRequest("/intern/leave/apply","POST",{from,to});
+
+alert("Leave Applied Successfully");
+
+}
+
+
+
+/* =====================
+   LOAD LEAVES
+===================== */
+
+async function loadLeaves(){
+
+const data=await apiRequest("/intern/leaves");
+
+document.getElementById("leaveHistory").innerHTML=
+data.map(l=>`
+<tr>
+<td>${l.from}</td>
+<td>${l.to}</td>
+<td><span class="badge ${l.status}">${l.status}</span></td>
+</tr>
+`).join("");
+
+}
+
+
+
+/* =====================
+   SUBMIT PROJECT
+===================== */
+
+async function submitProject(){
+
+const githubLink = document.getElementById("githubLink").value;
+const description = document.getElementById("projectDescription").value;
+const file = document.getElementById("projectZip").files[0];
+
+const formData = new FormData();
+
+formData.append("github_link",githubLink);
+formData.append("description",description);
+
+if(file){
+formData.append("file",file);
+}
+
+await fetch("http://127.0.0.1:8000/intern/project/submit",{
+
+method:"POST",
+
+headers:{
+Authorization:"Bearer "+localStorage.getItem("token")
+},
+
+body:formData
+
+});
+
+alert("Project Submitted Successfully");
+
+}
+
+
+
+/* =====================
+   COUNTER ANIMATION
+===================== */
+
+function animateCounter(id,target){
+
+let count=0;
+
+const interval=setInterval(()=>{
+
+count++;
+
+document.getElementById(id).innerText=count;
+
+if(count>=target) clearInterval(interval);
+
+},20);
+
+}
+
+
+
+/* =====================
+   REFRESH DASHBOARD
+===================== */
+
+function refreshDashboard(){
+
+loadTasks();
+loadLeaves();
+
+}
+
+
+
+/* =====================
+   LOGOUT
+===================== */
+
+function logout(){
+
+localStorage.clear();
+
+window.location.href="../index.html";
+
+}
+
+
+
+/* =====================
+   INITIAL LOAD
+===================== */
+
+showSection("tasksSection","menuTasks");
+
+loadTasks();
+
+
+</script>
+
+
+</body>
+</html>

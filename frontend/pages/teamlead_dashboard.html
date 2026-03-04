@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Team Lead Dashboard</title>
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+
+<h2>Company Panel</h2>
+
+<a id="menuAssign" onclick="showSection('assignSection','menuAssign')" class="active">
+Assign Task
+</a>
+
+<a id="menuTeam" onclick="showSection('teamSection','menuTeam')">
+Team Projects
+</a>
+
+<a id="menuReview" onclick="showSection('reviewSection','menuReview')">
+Review Projects
+</a>
+
+<a id="menuComments" onclick="showSection('commentSection','menuComments')">
+Mentor Comments
+</a>
+
+</div>
+
+
+<div class="main">
+<div class="main-wrapper">
+
+<!-- HEADER -->
+<div class="header">
+
+<h1>Team Lead Dashboard</h1>
+
+<div class="header-actions">
+
+<button onclick="refreshDashboard()">Refresh</button>
+
+<button onclick="toggleDarkMode()">🌙</button>
+
+<button class="logout" onclick="logout()">Logout</button>
+
+</div>
+
+</div>
+
+
+<!-- =========================
+     ASSIGN TASK SECTION
+========================= -->
+
+<div id="assignSection" class="dashboard-section">
+
+<div class="rectangle-card">
+
+<h3>Assign Task to Intern</h3>
+
+<input type="text" id="taskTitle" placeholder="Task Title">
+
+<input type="text" id="taskDescription" placeholder="Task Description">
+
+<input type="number" id="inter name" placeholder="Inter Name">
+
+<input type="number" id="task id" placeholder="Task Id">
+
+<button onclick="assignTask()">Assign Task</button>
+
+</div>
+
+</div>
+
+
+
+<!-- =========================
+     TEAM PROJECT SECTION
+========================= -->
+
+<div id="teamSection" class="dashboard-section" style="display:none">
+
+<div class="rectangle-card">
+
+<h3>Create Team Project</h3>
+
+<input type="text" id="teamName" placeholder="Team Name">
+
+<input type="text" id="projectTitle" placeholder="Project Title">
+
+<textarea id="projectDescription" rows="3" placeholder="Project Description"></textarea>
+
+<button onclick="createTeam()">Create Team</button>
+
+</div>
+
+<br>
+
+<div class="rectangle-card">
+
+<h3>Assign Intern to Team</h3>
+
+<input type="text" id="team name" placeholder="Team Name">
+
+<input type="number" id="internTeamId" placeholder="Intern Name">
+
+<button onclick="assignInternToTeam()">Assign Intern</button>
+
+</div>
+
+<br>
+
+<div class="rectangle-card">
+
+<h3>Team Members</h3>
+
+<div class="table-container">
+
+<table>
+
+<thead>
+<tr>
+<th>Team</th>
+<th>Project</th>
+<th>Intern</th>
+</tr>
+</thead>
+
+<tbody id="teamList"></tbody>
+
+</table>
+
+</div>
+
+<button onclick="loadTeams()">Refresh</button>
+
+</div>
+
+</div>
+
+
+
+<!-- =========================
+     PROJECT REVIEW SECTION
+========================= -->
+
+<div id="reviewSection" class="dashboard-section" style="display:none">
+
+<div class="rectangle-card">
+
+<h3>Project Submissions</h3>
+
+<div class="table-container">
+
+<table>
+
+<thead>
+<tr>
+<th>Intern</th>
+<th>GitHub</th>
+<th>ZIP File</th>
+<th>Status</th>
+<th>Actions</th>
+</tr>
+</thead>
+
+<tbody id="projectList"></tbody>
+
+</table>
+
+</div>
+
+</div>
+
+</div>
+
+
+
+<!-- =========================
+     MENTOR COMMENT SECTION
+========================= -->
+
+<div id="commentSection" class="dashboard-section" style="display:none">
+
+<div class="rectangle-card">
+
+<h3>Add Mentor Comment</h3>
+
+<input type="number" id="commentTaskId" placeholder="Task ID">
+
+<textarea id="mentorComment" rows="4" placeholder="Write mentor feedback"></textarea>
+
+<button onclick="addComment()">Submit Comment</button>
+
+</div>
+
+</div>
+
+
+</div>
+</div>
+
+
+
+<script src="../assets/js/api.js"></script>
+
+<script>
+
+/* ======================
+   SECTION SWITCH
+====================== */
+
+function showSection(sectionId,menuId){
+
+document.querySelectorAll(".dashboard-section")
+.forEach(sec=>sec.style.display="none");
+
+document.getElementById(sectionId).style.display="block";
+
+document.querySelectorAll(".sidebar a")
+.forEach(a=>a.classList.remove("active"));
+
+document.getElementById(menuId).classList.add("active");
+
+}
+
+
+/* ======================
+   DARK MODE
+====================== */
+
+function toggleDarkMode(){
+document.body.classList.toggle("dark");
+}
+
+
+/* ======================
+   ASSIGN TASK
+====================== */
+
+async function assignTask(){
+
+const title = document.getElementById("taskTitle").value;
+const description = document.getElementById("taskDescription").value;
+const internId = document.getElementById("internId").value;
+
+await apiRequest("/teamlead/task/assign","POST",{
+title,
+description,
+internId
+});
+
+alert("Task Assigned Successfully!");
+
+}
+
+
+/* ======================
+   CREATE TEAM
+====================== */
+
+async function createTeam(){
+
+const teamName=document.getElementById("teamName").value;
+const projectTitle=document.getElementById("projectTitle").value;
+const description=document.getElementById("projectDescription").value;
+
+await apiRequest("/teamlead/team/create","POST",{
+
+team_name:teamName,
+project_title:projectTitle,
+description:description
+
+});
+
+alert("Team Created Successfully");
+
+loadTeams();
+
+}
+
+
+/* ======================
+   ASSIGN INTERN TO TEAM
+====================== */
+
+async function assignInternToTeam(){
+
+const teamId=document.getElementById("teamId").value;
+const internId=document.getElementById("internTeamId").value;
+
+await apiRequest("/teamlead/team/assign","POST",{
+
+team_id:teamId,
+intern_id:internId
+
+});
+
+alert("Intern Assigned to Team");
+
+loadTeams();
+
+}
+
+
+/* ======================
+   LOAD TEAMS
+====================== */
+
+async function loadTeams(){
+
+const data=await apiRequest("/teamlead/teams");
+
+document.getElementById("teamList").innerHTML=
+data.map(t=>`
+
+<tr>
+
+<td>${t.team_name}</td>
+
+<td>${t.project_title}</td>
+
+<td>${t.intern_id}</td>
+
+</tr>
+
+`).join("");
+
+}
+
+
+/* ======================
+   LOAD PROJECTS
+====================== */
+
+async function loadProjects(){
+
+const data = await apiRequest("/teamlead/projects");
+
+document.getElementById("projectList").innerHTML =
+data.map(p=>`
+
+<tr>
+
+<td>${p.user_id}</td>
+
+<td>
+<a href="${p.github_link}" target="_blank">
+View Repo
+</a>
+</td>
+
+<td>
+<a href="http://127.0.0.1:8000/uploads/${p.file_name}" download>
+Download ZIP
+</a>
+</td>
+
+<td>
+<span class="badge ${p.status}">
+${p.status}
+</span>
+</td>
+
+<td>
+
+<button onclick="reviewProject(${p.id},'approved')">
+Approve
+</button>
+
+<button onclick="reviewProject(${p.id},'rejected')">
+Reject
+</button>
+
+</td>
+
+</tr>
+
+`).join("");
+
+}
+
+
+/* ======================
+   REVIEW PROJECT
+====================== */
+
+async function reviewProject(id,status){
+
+await apiRequest(`/teamlead/project/review/${id}`,"PUT",{status});
+
+loadProjects();
+
+}
+
+
+/* ======================
+   ADD MENTOR COMMENT
+====================== */
+
+async function addComment(){
+
+const taskId = document.getElementById("commentTaskId").value;
+const comment = document.getElementById("mentorComment").value;
+
+await apiRequest(`/teamlead/task/comment/${taskId}`,"PUT",{comment});
+
+alert("Mentor Comment Added");
+
+}
+
+
+/* ======================
+   REFRESH
+====================== */
+
+function refreshDashboard(){
+
+loadProjects();
+loadTeams();
+
+}
+
+
+/* ======================
+   LOGOUT
+====================== */
+
+function logout(){
+
+localStorage.clear();
+
+window.location.href="../index.html";
+
+}
+
+
+/* ======================
+   INITIAL LOAD
+====================== */
+
+showSection("assignSection","menuAssign");
+
+loadProjects();
+
+</script>
+
+</body>
+</html>
